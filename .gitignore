@@ -1,0 +1,45 @@
+# 기본은 모두 제외하고, 아래에 적은 것만 올린다 (공개 저장소라서)
+/*
+!/.gitignore
+!/README.md
+!/docs/
+!/bot/
+!/src/
+!/collector/
+!/paperbot/
+!/monitor/
+!/reports/
+!/research/
+!/research_v10/
+
+# 비밀 정보·개인 기록
+.env*
+*.key
+*.pem
+/private/
+/monitor/*.csv
+/monitor/*.json
+/monitor/*.md
+/monitor/reports/
+/monitor/grids_live/
+/research/drawings/**/*.md
+/research/drawings/*.md
+
+# 시세 자료·만들어진 결과·캐시
+__pycache__/
+*.pyc
+*.pkl
+*.parquet
+*.npy
+*.zip
+*.gz
+*.log
+/bot/bak_*/
+/reports/real_liq_events.csv
+/reports/*.html
+/reports/*.xlsx
+/research/drawings/**/*.png
+/research/drawings/**/*.jpg
+/research/drawings/**/*.json
+/research/drawings/**/*.csv
+/research_v10/data/

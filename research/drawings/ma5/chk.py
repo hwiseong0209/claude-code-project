@@ -1,0 +1,7 @@
+import sys, numpy as np, pandas as pd; SP = sys.argv[1]; src = open(f"{SP}/ma5/soxl.py").read(); exec(src.split("def eq")[0].replace("print(", "(lambda *a, **k: None)("))
+r1, r3 = pd.Series(C, I).pct_change(), pd.Series(cL, I).pct_change(); bad = (r3 - 3 * r1).abs() > .03; z = bad & (I >= "2021-12-22"); print("3배와 3%p 넘게 다른 날(5년)", int(z.sum()), [(d.strftime("%y-%m-%d"), f"속스 {r1[d]:+.1%} 속슬 {r3[d]:+.1%}") for d in I[z]])
+print(J["2026-11-13":"2026-11-30"].round(2).to_string())
+p = pd.read_parquet("/home/user/quant/data/stock_SOXX_5m.parquet"); p.index = p.index.tz_convert("America/New_York"); q = p["2026-11-16":"2026-11-25"].between_time("09:30", "15:59"); cc = [x for x in p.columns if x[0] == "c"][0]; print("폴리곤 속스 종가", q[cc].groupby(q.index.date).last().round(2).to_dict())
+b = pd.read_parquet(f"{SP}/flag/SOXL_bn15.parquet"); u = b.tz_convert("America/New_York"); print("바이낸스 속슬 16시", {d: round(float(u[str(d)].between_time("15:45", "15:45").c.iloc[-1]), 2) for d in pd.date_range("2026-11-16", "2026-11-25").strftime("%Y-%m-%d") if len(u[str(d)].between_time("15:45", "15:45"))})
+import os; m = "/home/user/quant/data/stock_SOXL_1m.parquet"
+if os.path.exists(m): s = pd.read_parquet(m); s.index = s.index.tz_convert("America/New_York"); s = s["2026-11-16":"2026-11-25"].between_time("09:30", "15:59"); k = [x for x in s.columns if x[0] == "c"][0]; print("폴리곤 속슬 종가", s[k].groupby(s.index.date).last().round(2).to_dict())

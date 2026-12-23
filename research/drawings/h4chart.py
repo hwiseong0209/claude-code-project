@@ -1,0 +1,10 @@
+import sys, numpy as np, pandas as pd; SP = sys.argv[1]
+src = open(f"{SP}/tl/nchart.py").read(); exec(src[:src.index('x = D["2022-08-15"')])
+x = D["2022-09-01":"2023-08-04"]; n = len(x); p = lambda t: x.index.get_loc(pd.Timestamp(t)); q0 = p("2023-05-05")
+fig, ax = base(x, 20, (9900, 14900), "퀴즈 H 그다음: 5번째 두드림에서 돌파", ("2022-09-01", "2022-11-01", "2023-01-02", "2023-03-01", "2023-05-01", "2023-07-03"))
+ax.axvspan(q0 + .5, n, color="#f1f1ee", zorder=0); ax.text(q0 + 3, 10130, "그리신 뒤", fontsize=12, color="#555555")
+ax.plot([p("2022-09-12"), n - 1], [12270] * 2, color=RED, lw=2); a, b = p("2022-12-28"), p("2023-03-13"); la, lb = x.l.iloc[a], x.l.iloc[b]; m = (lb - la) / (b - a); ax.plot([a, n - 1], [la, la + m * (n - 1 - a)], color=BLUE, lw=2)
+ax.text(p("2022-10-10"), 12340, "가로 저항 12,270", fontsize=11.5, color=INK); ax.text(n + 1, la + m * (n - 1 - a) , "저점 선", fontsize=11.5, color=INK, va="center")
+for k, t in enumerate(("2022-09-12", "2023-02-02", "2023-04-04", "2023-04-18", "2023-05-05"), 1): ax.text(p(t), x.h[t] + 110, f"{k}", fontsize=15, fontweight="bold", color=INK, ha="center"); print(k, t, round(x.h[t]), f"{x.h[t]/12270.19-1:+.2%}")
+note(ax, "5/8 롱 가정", (q0 + 1, 12230), (q0 + 8, 11250)); note(ax, "6/2 1차 목표 13,181\nTQQQ +31%", (p("2023-06-02"), 13181), (p("2023-06-02") - 14, 13800), "center"); note(ax, "7/19 고점 14,447\nTQQQ +64%", (p("2023-07-19"), 14447), (p("2023-07-19") - 26, 14600), "center")
+fig.tight_layout(); fig.savefig(f"{SP}/tl/quiz_H_break.png", facecolor="white"); print("5/5 저점선", round(la + m * (q0 - a)), "사이 저점", [(str(D.l[s:e].idxmin().date()), round(D.l[s:e].min()), f"{D.l[s:e].min()/D.h[s]-1:.1%}") for s, e in (("2022-09-12", "2023-02-01"), ("2023-02-02", "2023-03-30"), ("2023-04-04", "2023-04-17"), ("2023-04-18", "2023-05-04"))])

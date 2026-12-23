@@ -1,0 +1,4 @@
+import sys, pandas as pd
+SP = sys.argv[1]; src = open(f"{SP}/set2/fix2.py").read(); src = src[:src.index("q = P[5]")].replace("ax.set_xlim(a - 1,", "ax.add_patch(plt.Rectangle((N - .5, 1642), 7.5, 33, color='#6b3fa0', alpha=.22, lw=0, zorder=1)); ax.set_xlim(a - 1,"); g = {"__name__": "x"}; exec(src, g); q = pd.read_pickle(f"{SP}/set3/sent.pkl")[5]; D = pd.read_pickle(f"{SP}/set3/idx.pkl")[q["t"]]; g["W"] = D.resample("W-FRI").agg(dict(o="first", h="max", l="min", c="last")).dropna(); W = g["W"]
+z = [z for z in q["ls"] if z[0] == "하락"][0][1]; f = lambda i: z[0] + z[1] * (i - z[2]); wk = lambda s: W.index.get_loc(pd.Timestamp(s)) - (q["e"] - 260)
+g["go"](q, 194, 13, [(f, z[2], "#8a6100", ())], [(wk("2019-04-19"), 1713, "2주 동안은 뚫음", -62, 74), (wk("2019-04-26"), 1657, "FVG에서 매집", 78, 52), (wk("2019-05-10"), 1609, "손절 1,609", -88, -40)], "5번 결과: 코스피, 2019년 4월부터 (보라색이 FVG)", f"{SP}/set3/result_5.png", (1490, 2020), [(f(272.5), "내려오는 선")])

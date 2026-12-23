@@ -1,0 +1,5 @@
+import sys, numpy as np, pandas as pd; SP = sys.argv[1]; sys.path.insert(0, f"{SP}/day"); import eng as E
+x = pd.read_pickle(f"{SP}/day/les.pkl"); T = ("닿으면", "종가"); x = x[x.touch].copy(); x["bosj"] = x.bosj.astype(bool); x["bos30j"] = x.bos30j.astype(bool)
+def P(l, q): q = q.reset_index(drop=True); w = E.nolap(q, "닿으면")["닿으면"].sort_values() * 100 if len(q) else pd.Series(dtype=float); print(f"{l:24s}", E.g(q, T), "상위3 빼면", round(w[:-3].mean(), 2) if len(w) > 5 else "-")
+for nm, y in (("오더블럭<=FVG, 겹침, 지지저항, 추세", x[(x.cap == 1) & x.strict & (x.cnt >= 3) & x.trend]), ("오더블럭<=FVG, 지지저항, 추세 (붙기만 포함)", x[(x.cap == 1) & (x.cnt >= 3) & x.trend]), ("오더블럭<=FVG (지지저항·추세 안 봄)", x[x.cap == 1]), ("크기 제한 없음, 지지저항, 추세", x[(x.cap == 99) & (x.cnt >= 3) & x.trend])):
+    print("==", nm); P("전부", y); P("직전 고점 넘음", y[y.bosj]); P("  못 넘음", y[~y.bosj]); P("앞 30봉 고점 넘음", y[y.bos30j]); P("처음 닿음", y[y.fresh]); P("  이미 닿았던 것", y[~y.fresh]); P("둘 다", y[y.bosj & y.fresh]); P("둘 다(30봉)", y[y.bos30j & y.fresh]); P("  둘 다, 속슬", y[y.bosj & y.fresh & (y.tk == "SOXL")])

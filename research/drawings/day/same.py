@@ -1,0 +1,16 @@
+"""toss24 7개 차트의 원본 5분봉이 야후와 같은지, 비어 있는 시간은 없는지"""
+import sys, json, urllib.request, numpy as np, pandas as pd; SP = sys.argv[1]
+u = "https://query1.finance.yahoo.com/v8/finance/chart/SOXX?interval=5m&range=1mo&includePrePost=true"
+r = json.load(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=20))["chart"]["result"][0]; q = r["indicators"]["quote"][0]
+Y = pd.DataFrame({a: q[b] for a, b in zip("ohlc", ("open", "high", "low", "close"))}, index=pd.to_datetime(r["timestamp"], unit="s", utc=True)).dropna(); Y = Y[~Y.index.duplicated()]
+D = pd.read_parquet("/home/user/quant/data/stock_SOXX_5m.parquet"); D.index = D.index.tz_convert("UTC"); D = D.rename(columns=dict(open="o", high="h", low="l", close="c"))[list("ohlc")]["2026-12-07 02:00":]
+def ses(i):
+    h = i.tz_convert("America/New_York"); m = h.hour * 60 + h.minute; return np.select([(m >= 570) & (m < 960), (m >= 240) & (m < 570), (m >= 960) & (m < 1200)], ["정규장", "프리장", "애프터"], "주간거래")
+J = D.join(Y, rsuffix="y", how="inner"); J["s"] = ses(J.index); D["s"] = ses(D.index)
+print("내 봉", D.s.value_counts().to_dict(), "| 야후와 겹친 봉", J.s.value_counts().to_dict())
+for s, g in J.groupby("s"): print(s, len(g), {k: f"중간 {(g[k]/g[k+'y']-1).abs().median():.3%} 99% {(g[k]/g[k+'y']-1).abs().quantile(.99):.2%} 최대 {(g[k]/g[k+'y']-1).abs().max():.2%}" for k in "ohlc"}, "0.3% 넘게 다른 봉", int((sum(((g[k]/g[k+'y']-1).abs() > .003) for k in "ohlc") > 0).sum()))
+k = D.index.tz_convert("Asia/Seoul"); print("한국 시간대별 봉 수(하루 평균, 평일)", (pd.Series(1, index=k).groupby([k.date, k.hour]).size().unstack().fillna(0).median()).astype(int).to_dict())
+T = [(1, "15m", 1, "12/09 23:30", "12/10 05:15", "12/10 05:45", 131.04, 130.08, 133.78), (2, "10m", -1, "12/14 19:10", "12/14 20:00", "12/14 23:20", 133.73, 134.04, 132.77), (3, "15m", 1, "12/14 23:30", "12/15 01:15", "12/15 01:30", 134.13, 133.42, 136.42), (4, "15m", -1, "12/16 05:45", "12/16 12:00", "12/16 12:00", 129.93, 130.55, 127.99), (5, "5m", -1, "12/17 09:00", "12/17 09:30", "12/17 09:40", 137.55, 137.99, 136.96), (6, "10m", 1, "12/17 18:00", "12/17 23:10", "12/17 23:20", 140.25, 140.03, 141.15), (7, "15m", -1, "12/21 23:30", "12/22 05:45", "12/22 07:00", 147.44, 148.08, 146.15)]
+for n, iv, sd, a, b, c, px, st, tp in T:
+    t = [pd.Timestamp("2026/" + z, tz="Asia/Seoul") for z in (a, b, c)]; m = pd.Timedelta(minutes=int(iv[:-1])); w = D[t[0] - 2 * m:t[2] + m - pd.Timedelta("1s")]; j = J[t[0] - 2 * m:t[2] + m - pd.Timedelta("1s")]; full = pd.date_range(t[0] - 2 * m, t[2] + m, freq="5min", inclusive="left"); miss = full.difference(w.index.tz_convert("Asia/Seoul")); dif = pd.concat([(j[k] / j[k + "y"] - 1).abs() for k in "ohlc"], axis=1).max(axis=1)
+    print(n, iv, "큰 캔들", ses(pd.DatetimeIndex([t[0]]))[0], "진입", ses(pd.DatetimeIndex([t[1]]))[0], "끝", ses(pd.DatetimeIndex([t[2]]))[0], "| 봉", len(w), "야후 확인", len(j), "빈 봉", len(miss), (miss[0].strftime("%H:%M") + "~" + miss[-1].strftime("%H:%M")) if len(miss) else "", "| 0.1% 넘게 다른 봉", int((dif > .001).sum()), f"최대 {dif.max():.2%}" if len(dif) else "", [f"{x.tz_convert('Asia/Seoul'):%m/%d %H:%M} 내 {j.loc[x, list('ohlc')].astype(float).round(2).tolist()} 야후 {j.loc[x, ['oy','hy','ly','cy']].astype(float).round(2).tolist()}" for x in dif[dif > .003].index[:4]])

@@ -1,0 +1,4 @@
+import json, urllib.request, pandas as pd
+for t in ("SOXL", "SOXX", "QQQ", "TQQQ", "LLY"):
+    r = json.load(urllib.request.urlopen(urllib.request.Request(f"https://query1.finance.yahoo.com/v8/finance/chart/{t}?range=5d&interval=15m&includePrePost=true", headers={"User-Agent": "Mozilla/5.0"}), timeout=15))["chart"]["result"][0]; q = r["indicators"]["quote"][0]; d = pd.DataFrame({k[0]: q[k] for k in ("open", "high", "low", "close")}, index=pd.to_datetime(r["timestamp"], unit="s", utc=True).tz_convert("Asia/Seoul")).dropna(); m = r["meta"]; print(t, "지금", round(d.c.iloc[-1], 2), d.index[-1].strftime("%m-%d %H:%M"), "어제 종가", m.get("chartPreviousClose"), m.get("previousClose"), "정규장", m.get("regularMarketPrice")); 
+    if t in ("SOXL", "SOXX"): print(d.iloc[-24:].round(2).assign(k=lambda a: a.index.strftime("%d %H:%M")).set_index("k").T.to_string())

@@ -1,0 +1,21 @@
+import sys, numpy as np, pandas as pd, matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt, matplotlib.font_manager as fm; from matplotlib.patches import Rectangle; from PIL import Image; SP = sys.argv[1]; sys.argv = ["", SP]; sys.path.insert(0, f"{SP}/day"); import ict as Z, pipe as P
+for f in ("R", "B"): fm.fontManager.addfont(f"/usr/share/fonts/truetype/nanum/NanumSquareRound{f}.ttf")
+plt.rcParams["font.family"] = "NanumSquareRound"; BG, UP, DN, TX, GR = "#17171c", "#f04452", "#3182f6", "#c9ccd3", "#2a2a31"
+y = pd.read_pickle(f"{SP}/day/ict_all19.pkl"); y = y[(y.tk == "SOXX") & (y.kind == "정석") & (y.rr >= 1)].tail(4); D = P.frames("SOXX", "A", Z.BARS)[0][("SOXX", "5m")]; T = (D.index + pd.Timedelta("5min")).tz_convert("Asia/Seoul"); hm = D.index.hour * 60 + D.index.minute; day = D.index.date; ims = []
+for no, r in enumerate(y.itertuples(), 1):
+    sd, j = int(r.sd), int(r.j); ex, why = r.E, "장 끝 정리"
+    for w in range(j, r.E + 1):
+        if sd * ((D.l.iloc[w] if sd > 0 else D.h.iloc[w]) - r.st) <= 0: ex, why = w, "손절"; break
+        if w > j and sd * ((D.h.iloc[w] if sd > 0 else D.l.iloc[w]) - r.tp) >= 0: ex, why = w, "익절"; break
+    pm = np.flatnonzero((day == day[j]) & (hm < 570)); prev = max(q for q in np.unique(day) if q < day[j]); pr = np.flatnonzero((day == prev) & (hm >= 570) & (hm < 960)); e = lambda ix: D.l.iloc[ix].min() if sd > 0 else D.h.iloc[ix].max(); a_, b_ = e(pm), e(pr); hit = D.l.iloc[r.t0] if sd > 0 else D.h.iloc[r.t0]; lv, ln = (a_, "프리장") if sd * (hit - a_) < 0 else (b_, "전날"); ln += " 저점" if sd > 0 else " 고점"
+    a, b = max(pm[0], int(r.t0) - 30), min(r.E + 1, ex + 8); V = D.iloc[a:b]; E = len(V); lo, hi = min(V.l.min(), r.st, r.tp), max(V.h.max(), r.st, r.tp); pad = hi - lo; fig, ax = plt.subplots(figsize=(11, 7.6), dpi=160); fig.patch.set_facecolor(BG); ax.set_facecolor(BG); i = int(r.i); z1, z2 = (D.h.iloc[i-1], D.l.iloc[i+1]) if sd > 0 else (D.h.iloc[i+1], D.l.iloc[i-1])
+    ax.add_patch(Rectangle((i - a - .5, z1), j - i + 1.5, z2 - z1, color="#2fbf71", alpha=.35, lw=0)); ax.plot([0, r.x - a + 1], [lv, lv], color="#f5b44a", lw=1.6, ls="-", zorder=2)
+    for n, q in enumerate(V.itertuples()): co = UP if q.c >= q.o else DN; ax.plot([n, n], [q.l, q.h], color=co, lw=1.5, zorder=3); ax.add_patch(Rectangle((n - .38, min(q.o, q.c)), .76, max(abs(q.c - q.o), pad * .002), color=co, zorder=3))
+    hh = D.h.iloc[r.f] if sd > 0 else D.l.iloc[r.f]; ax.plot([r.f - a, r.s - a], [hh, hh], color="#b48cff", lw=1.6, zorder=4); xx = D.l.iloc[r.x] if sd > 0 else D.h.iloc[r.x]; va = "top" if sd > 0 else "bottom"; s_ = -sd * pad * .025
+    ax.text(r.x - a, xx + s_, "① 손절 털기", color="#f5b44a", ha="center", va=va, fontsize=13.5, weight="bold", zorder=7); ax.text(.2, lv + sd * pad * .012, ln, color="#f5b44a", ha="left", va="bottom" if sd > 0 else "top", fontsize=13); ax.text(r.f - a - .5, hh + sd * pad * .015, "② 방향 전환", color="#b48cff", ha="right", va="bottom" if sd > 0 else "top", fontsize=13.5, weight="bold", zorder=7)
+    L_ = [(f"③ {'매수' if sd > 0 else '숏'} {r.px:.2f}", r.px, "#ffffff"), (f"손절 {r.st:.2f}", r.st, "#6aa8ff"), (f"익절 {r.tp:.2f}", r.tp, "#ff7b86")]
+    for t, v, co in L_: ax.plot([j - a, E], [v, v], color=co, lw=1.4, ls="--", zorder=2); ax.text(E * 1.01 + .3, v, t, color=co, va="center", fontsize=14, weight="bold")
+    ax.plot(j - a, r.px, "o", ms=10, mfc=BG, mec="#fff", mew=2.2, zorder=6); ax.plot(ex - a, r.st if why == "손절" else r.tp if why == "익절" else D.c.iloc[ex], "X", ms=13, color="#fff", mec=BG, mew=1.4, zorder=6)
+    s = max(1, E // 6); ax.set_xlim(-1, E * 1.22); ax.set_ylim(lo - pad * .1, hi + pad * .1); ax.set_xticks(range(0, E, s)); ax.set_xticklabels([T[a + q].strftime("%H:%M") for q in range(0, E, s)], fontsize=11, color=TX); ax.tick_params(colors=TX, length=0); [ax.spines[q].set_visible(False) for q in ax.spines]; ax.grid(color=GR, lw=.8); ax.set_axisbelow(True)
+    ax.set_title(f"{no}번  속스 5분봉 {'롱' if sd > 0 else '숏'}, 속슬로 {why} {r.r*300-.2:+.1f}%  ({T[j]:%Y년 %m월 %d일})", fontsize=18, loc="left", pad=12, color="#fff"); fig.tight_layout(); p = f"{SP}/day/ict_{no}.png"; fig.savefig(p, facecolor=BG); plt.close(fig); ims.append(Image.open(p).convert("RGB").resize((880, 608)))
+M = Image.new("RGB", (1760, 1216), BG); [M.paste(im, ((n % 2) * 880, (n // 2) * 608)) for n, im in enumerate(ims)]; M.save(f"{SP}/day/ict_sheet.png")
