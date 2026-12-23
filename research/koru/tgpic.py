@@ -1,0 +1,10 @@
+import sys, numpy as np, pandas as pd, matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt; from matplotlib import font_manager as fm
+SP, OUT = sys.argv[1:3]; [fm.fontManager.addfont(f"/usr/share/fonts/truetype/nanum/NanumSquareRound{w}.ttf") for w in "RB"]; plt.rcParams.update({"font.family": "NanumSquareRound", "axes.unicode_minus": False})
+D = pd.read_pickle(f"{SP}/koru/R21.pkl"); A = D[(D.nm == "규칙") & (D.sl == 9) & (D.cap == 15)]; INK, SUB, GR = "#191919", "#666666", "#e6e6e6"
+f, ax = plt.subplots(1, 2, figsize=(11, 5.4), dpi=200, sharey=True, gridspec_kw=dict(wspace=.08, left=.07, right=.985, top=.74, bottom=.13)); f.patch.set_facecolor("#fff")
+S = (("바로", "닿으면 바로 매도", "#257de0"), ("음봉", "닿은 뒤 첫 음봉에 매도", "#f47230"))
+for a, (t, q) in zip(ax, (("전체 6월~12월 (31번)", A), ("요즘 10월~12월 (11번)", A[A.late]))):
+    a.axvspan(2.0, 2.5, color="#f1f1f1", lw=0, zorder=0); a.axhline(0, color=SUB, lw=1.2, zorder=1); a.grid(axis="y", color=GR, lw=.8); a.set_axisbelow(True)
+    for m, l, c in S: v = q[q["mode"] == m].groupby("tg").r.mean() * 100; a.plot(v.index * 100, v.values, color=c, lw=2, solid_capstyle="round", solid_joinstyle="round", label=l, zorder=3)
+    a.set_title(t, loc="left", fontsize=13, fontweight="bold", color=INK, pad=8); a.set_xlim(.1, 3.0); a.set_xticks([.5, 1, 1.5, 2, 2.5, 3], ["0.5%", "1%", "1.5%", "2%", "2.5%", "3%"]); a.set_ylim(-.35, 1.0); a.set_yticks([-.2, 0, .2, .4, .6, .8, 1.0], ["-0.2%", "0%", "+0.2%", "+0.4%", "+0.6%", "+0.8%", "+1.0%"]); a.tick_params(length=0, labelsize=11, colors=SUB); [s.set_visible(False) for s in a.spines.values()]; a.set_xlabel("목표 수익", fontsize=11, color=SUB); a.text(2.25, -.31, "추천 구간", ha="center", fontsize=10.5, color=SUB)
+f.text(.012, .945, "목표를 몇 %로 잡을 때 가장 많이 남았나", fontsize=17, fontweight="bold", color=INK); f.text(.012, .895, "한 번 평균 수익, 수수료 0.2% 뺀 값. 목표에 안 닿으면 9시 15분에 정리", fontsize=11.5, color=SUB); h, l = ax[0].get_legend_handles_labels(); f.legend(h, l, loc="upper left", bbox_to_anchor=(.005, .885), ncol=2, frameon=False, fontsize=11.5, labelcolor=INK, handlelength=1.6); f.savefig(OUT, facecolor="#fff")
