@@ -1,9 +1,9 @@
 """nasdaq_v22.sh + soxl_signal_v1.sh → 한 파일 (안의 두 파일은 한 글자도 안 바꿈)"""
 import sys; v, s, out = open(sys.argv[1]).read(), open(sys.argv[2]).read(), sys.argv[3]
 T = r'''#!/usr/bin/env bash
-# v22 나스닥 봇 + SOXL 신호 봇 한 번에 설치 (오라클 클라우드 셸에서):  bash nasdaq_soxl_v1.sh
-#  - 하나만 설치:        bash nasdaq_soxl_v1.sh v22     /   bash nasdaq_soxl_v1.sh soxl
-#  - SOXL 신호만 끄기:   bash nasdaq_soxl_v1.sh soxl-off   다시 켜기: bash nasdaq_soxl_v1.sh soxl-on
+# v22 나스닥 봇 + SOXL 신호 봇 한 번에 설치 (오라클 클라우드 셸에서):  bash master_v1.sh
+#  - 하나만 설치:        bash master_v1.sh v22     /   bash master_v1.sh soxl
+#  - SOXL 신호만 끄기:   bash master_v1.sh soxl-off   다시 켜기: bash master_v1.sh soxl-on
 set -uo pipefail
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 cat > "$W/v22.sh" <<'ALL_V22_EOF'
