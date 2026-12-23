@@ -1,0 +1,11 @@
+import sys, itertools, numpy as np, pandas as pd; SP = sys.argv[1]; sys.path.insert(0, f"{SP}/sig"); import ref as RF; from multiprocessing import Pool; J = pd.read_pickle(f"{SP}/sig/J.pkl")
+def run(a): b, s, d, st = a; t = RF.ref(J, buy=b, add=d, sell=s, stop=st)[2]; return a, t
+def m(t): w = t.r > 0; g, l = t.r[w].mean(), -t.r[~w].mean() if (~w).any() else np.nan; return len(t), w.mean(), g / l, 1 / (1 + g / l), t.r.mean()
+if __name__ == "__main__":
+    G = list(itertools.product((27, 28.5, 30, 31.5, 33), (38, 40, 45, 50), (0, 24, 26, 28, 30), (.15, .2, .25, .3)))
+    with Pool(4) as p: R = p.map(run, G, chunksize=5)
+    pd.to_pickle(R, f"{SP}/ofit/a.pkl"); t = dict(R)[(30, 40, 26, .2)]; n, w, rr, be, av = m(t); k = int((t.r > 0).sum()); z = 1.96; lo = (k / n + z*z/2/n - z * (k/n*(1-k/n)/n + z*z/4/n/n) ** .5) / (1 + z*z/n); print(f"지금 {n}번 승 {w:.1%} 손익비 {rr:.2f} 본전 승률 {be:.0%} | 승률 95% 하한 {lo:.0%} | 진 거래 모두 -20.2%면 손익비 {t.r[t.r>0].mean()/.202:.2f} 본전 {1/(1+t.r[t.r>0].mean()/.202):.0%}")
+    D = pd.DataFrame([(*a, *m(x), x.r[x.d < "2025-12-12"].mean(), x.r[x.d >= "2025-12-12"].mean()) for a, x in R], columns="buy sell add stop n win rr be avg y1 y2".split()); print(f"숫자 {len(D)}가지: 평균 플러스 {(D.avg > 0).mean():.0%}, 승률이 본전보다 높음 {(D.win > D.be).mean():.0%}, 평균 {D.avg.min():+.1%}~{D.avg.max():+.1%} 중앙 {D.avg.median():+.2%}, 승률 {D.win.min():.0%}~{D.win.max():.0%}, 손익비 {D.rr.min():.2f}~{D.rr.max():.2f}, 우리 순위(평균) {int((D.avg > av).sum()) + 1}"); print("두 해 다 플러스", f"{((D.y1 > 0) & (D.y2 > 0)).mean():.0%}")
+    for c in ("buy", "sell", "add", "stop"): print(c, D.groupby(c)[["win", "rr", "be", "avg"]].median().round(3).T.to_dict())
+    nb = D[D.buy.isin([28.5, 30, 31.5]) & D.sell.isin([38, 40, 45]) & D["add"].isin([24, 26, 28])]; print("바로 이웃", len(nb), f"{nb.avg.min():+.1%}~{nb.avg.max():+.1%} 승률 {nb.win.min():.0%}~{nb.win.max():.0%}")
+    q = D.sort_values("y1", ascending=False).head(10); print("앞 1년 1등 → 뒤 1년", q.iloc[0][["buy", "sell", "add", "stop"]].tolist(), f"{q.iloc[0].y1:+.2%} → {q.iloc[0].y2:+.2%}", "상위 10개 뒤 1년 평균", f"{q.y2.mean():+.2%}", "전체 뒤 1년", f"{D.y2.mean():+.2%}", "앞뒤 순위 상관", round(D.y1.corr(D.y2, method='spearman') if False else D.y1.rank().corr(D.y2.rank()), 2))
