@@ -1,0 +1,10 @@
+"""12/22 확정 FVG+오더블럭 규칙의 숏 쪽만"""
+import sys, numpy as np, pandas as pd; SP = sys.argv[1]; sys.path.insert(0, f"{SP}/day"); A = "SOXX NVDA AMD AVGO QQQ MU SNDK SMH TSM INTC MRVL LRCX AMAT KLAC ARM QCOM ASML TSLA XLK".split(); N = "SPY AAPL MSFT META AMZN GOOGL PLTR NFLX".split(); sys.argv = ["", SP, ",".join(A + N)]; import ov4sum as O; y = O.y; y["R"] = y["깊닿"] * 100; y["rR"] = y["r깊닿"] * 100; f = O.f
+b = (y["size"] <= 1.5) & (y.full >= .95) & y.trend; S, new = y.sd < 0, y.tk.isin(N); print("숏 자리 전체", int(S.sum()), "롱", int((~S).sum()), y.d.min(), y.d.max())
+print("① 이미 본 19종목 숏 ", f(y[S & b & ~new])); print("② 처음 여는 8종목 숏", f(y[S & b & new])); print("27종목 합쳐 숏      ", f(y[S & b])); print("27종목 합쳐 롱      ", f(y[~S & b]))
+print("\n조건을 풀면(숏, 27종목)"); g = lambda l, m: print(f"  {l:24s}", f(y[S & m]))
+g("크기 제한 없음", (y.full >= .95) & y.trend); g("추세 반대(상승 추세 숏)", (y["size"] <= 1.5) & (y.full >= .95) & ~y.trend); g("추세 안 봄", (y["size"] <= 1.5) & (y.full >= .95)); g("크기·추세 다 안 봄", y.full >= .95); g("음봉 3개까지", b & y.three); g("지지저항 3번+", b & (y.cnt >= 3)); g("앞 1년", b & (y.d < "2025-12-22")); g("최근 1년", b & (y.d >= "2025-12-22"))
+for iv in ("5m", "10m", "15m", "30m", "60mx"): g(iv, b & (y.iv == iv))
+g("반도체만", b & y.tk.isin("SOXX NVDA AMD AVGO MU SNDK SMH TSM INTC MRVL LRCX AMAT KLAC ARM QCOM ASML".split()))
+e = y[S & b]; r = np.random.default_rng(1); v = e.R.values; print("평균 95% 범위", np.percentile([r.choice(v, len(v)).mean() for _ in range(5000)], [2.5, 97.5]).round(2), "| 큰 수익 3번 빼면", round(np.sort(v)[:-3].mean(), 2), "| 손익비", round(v[v > 0].mean() / -v[v <= 0].mean(), 2))
+X = y[S & (y.tk == "SOXX")]; X = X.assign(SOXS=((X["깊닿"] + .002) * 3 - .002) * 100); print("\n속스 숏 전부(SOXS 3배 환산)", len(X), "| 확정 조건", int((S & b & (y.tk == 'SOXX')).sum())); print(X[["iv", "sig", "d", "px", "z1", "tp", "size", "full", "trend", "SOXS"]].assign(sig=[t.tz_convert("Asia/Seoul").strftime("%y-%m-%d %H:%M") for t in X.sig], d=[t.tz_convert("Asia/Seoul").strftime("%m-%d %H:%M") for t in X.d]).round(2).to_string(index=False)); z = X[X.full >= .95]; print("이어진 캔들만", len(z), f"이긴 {(z.SOXS > 0).sum()} 평균 {z.SOXS.mean():+.2f}")
