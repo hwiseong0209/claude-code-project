@@ -1,0 +1,2 @@
+import sys, pandas as pd, numpy as np; SP = sys.argv[1]; sys.path.insert(0, f"{SP}/sig"); import ref as RF
+J = pd.read_pickle(f"{SP}/sig/J.pkl"); m = J.index.hour * 60 + J.index.minute; Z = J[~((m >= 555) & (m < 570))]; a, b = RF.ref(J), RF.ref(Z); A, B = [(str(d), k, round(float(x), 4)) for d, k, x in a[1]], [(str(d), k, round(float(x), 4)) for d, k, x in b[1]]; print("신호", len(A), len(B), "다른 것", sorted(set(A) ^ set(B))); print("평균", f"{a[2].r.mean():+.3%} {b[2].r.mean():+.3%}")
