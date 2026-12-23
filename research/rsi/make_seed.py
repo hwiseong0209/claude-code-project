@@ -1,0 +1,2 @@
+import sys, json, pandas as pd; SP = sys.argv[1]; sys.path[:0] = [f"{SP}/sig", f"{SP}/rsi"]; from ref import ref; b, E, _ = ref(pd.read_pickle(f"{SP}/sig/J.pkl")); b = b[:"2026-12-22 16:00"]; assert E[-1][1] == "매도"; assert str(b.index[-1]) == "2026-12-22 16:00:00"
+json.dump(dict(bars=[[i.isoformat(), round(float(o), 4), round(float(c), 4), int(t)] for i, o, c, t in zip(b.index[-420:], b.o[-420:], b.c[-420:], b.trd[-420:])], next="2026-12-22T20:00:00", pos=None, armed=True, seen_min=0, skip=False, log=[]), open(f"{SP}/sig/soxl_seed.json", "w"), separators=(",", ":"))
