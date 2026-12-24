@@ -4,7 +4,7 @@ import final_engine as E, nasdaq_bot as NB; from multiprocessing import Pool
 def mk(a):
     tgt, hrs, lag = a; _c = {}
     def L(t):
-        tt = tgt if t == "%5EIXIC" else t
+        tt = tgt if t == "%5EIXIC" and tgt != "QQQ" else t   # QQQ는 나스닥종합을 그대로 씀
         if tt not in _c:
             _c[tt] = NB.http_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{tt}?period1=-1420070400&period2={int(time.time())}&interval=1d")
             if tt == tgt and hrs: r = _c[tt]["chart"]["result"][0]; r["timestamp"] = [x + hrs * 3600 for x in r["timestamp"]]
