@@ -17,3 +17,10 @@ for t, y in Y.iterrows():
     if t.year >= 2017: g = b * y.v22; b += g; s = f"{g:+,.0f} {b:,.0f}"
     print(t.year, f"{y.v22:+.0%} {A * y.v22:+,.0f} | {y.단순:+.0%} {A * y.단순:+,.0f} {y.보유:+.0%} {A * y.보유:+,.0f} | {M[t.year]:.0%} | {s}")
 Z = X[X.index >= "2016-12-30"]; print("2017~ 마지막 잔고", {c: f"{A * Z[c].iloc[-1] / Z[c].iloc[0]:,.0f}" for c in Z}, "마이너스 해", int((Y.v22 < 0).sum()), "중앙값", f"{Y.v22.median():.0%}")
+
+def won(x): return f"{x:,.0f}만" if x < 10000 else f"{x / 10000:,.1f}억" if x < 1e8 else f"{x / 1e8:,.1f}조"
+for a, n in (("2016-12-30", "2017년 시작"), ("1999-12-31", "2000년 시작")):
+    Z = X[X.index >= a]; B = (Z / Z.iloc[0] * A).resample("YE").last(); lo = Z / Z.iloc[0] * A; print(f"\n[{n}] 연말 보유 금액  v22 | QQQ 보유 | 단순 250일선")
+    for t, y in B.iterrows():
+        if t.year >= Z.index[0].year + 1 or a == "1999-12-31" and t.year >= 2000: print(t.year, won(y.v22), "|", won(y.보유), "|", won(y.단순))
+    print("중간 최저", {c: (won(lo[c].min()), str(lo[c].idxmin().date())) for c in lo})
