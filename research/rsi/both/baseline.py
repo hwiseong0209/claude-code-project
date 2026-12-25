@@ -1,0 +1,7 @@
+"""같은 2년: 속슬/속스 보유, 단순 250일선(속스가 250일선 위면 속슬, 아래면 현금). + B가 A와 달라진 거래"""
+import sys, json, os, urllib.request as U, numpy as np, pandas as pd; SP = sys.argv[1]; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from both import sim, s
+def y(t): r = json.load(U.urlopen(U.Request(f"https://query1.finance.yahoo.com/v8/finance/chart/{t}?range=5y&interval=1d", headers={"User-Agent": "Mozilla/5.0"}), timeout=25))["chart"]["result"][0]; return pd.Series(r["indicators"]["adjclose"][0]["adjclose"], pd.to_datetime(r["timestamp"], unit="s").normalize()).dropna()
+X, L = y("SOXX"), y("SOXL"); i = X.index.intersection(L.index); X, L = X[i], L[i]; on = (X > X.rolling(250).mean()).shift(1).fillna(False).astype(bool); sw = on.astype(int).diff().abs().fillna(0)
+Q = {"속슬 보유": L.pct_change(), "속스 보유": X.pct_change(), "단순 250일선(속슬)": L.pct_change().where(on, 0) - sw * .001}
+for k, v in Q.items(): e = (1 + v[v.index > "2024-12-24"]).cumprod(); print(k, f"{e.iloc[-1] - 1:+.0%}", "낙폭", f"{(e / np.maximum(1, e.cummax()) - 1).min():.0%}", e.index[0].date(), e.index[-1].date())
+J = pd.read_pickle(f"{SP}/x/J.pkl"); A, B = sim(J, "A"), sim(J, "B"); print("B에만", [(f"{d:%y-%m-%d %H}", f"{r:+.1%}") for d, r in zip(B.d, B.r) if d not in set(A.d)]); print("A에만", [(f"{d:%y-%m-%d %H}", f"{r:+.1%}") for d, r in zip(A.d, A.r) if d not in set(B.d)]); print("제일 번 1번 뺀 평균 A", f"{A.r.drop(A.r.idxmax()).mean():+.2%}", "B", f"{B.r.drop(B.r.idxmax()).mean():+.2%}")
