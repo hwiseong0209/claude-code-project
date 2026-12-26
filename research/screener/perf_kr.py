@@ -1,0 +1,5 @@
+import sys, numpy as np, pandas as pd; SP = sys.argv[1]; G = pd.read_pickle(f"{SP}/kr/tags.pkl"); W = lambda k: pd.DataFrame({s: g[k] for s, g in G.items()}); c, o, v = W("c"), W("o"), W("v"); T = pd.DataFrame({s: g.tag for s, g in G.items()}).reindex(c.index).fillna(""); liq = (c * v).rolling(20).mean() >= 1e9; new = T != T.shift(1)
+for n in (5, 20):
+    f = (c.shift(-n) / o.shift(-1).where(lambda x: x > 0) - 1 - .0023).where(liq); f = f.where(f.abs() < 5); e = f.sub(f.mean(axis=1), axis=0); print(f"-- 다음 날 시가 매수, {n}일 뒤 종가 매도 (모든 종목 평균 {np.nanmean(f.values):+.2%})")
+    for t in ("신규 발견", "고점 돌파", "20일선 눌림", "추세 유지", "20일선 이탈"):
+        k = (T == t) & new; u = f.where(k).stack().dropna(); w = e.where(k).stack().dropna(); d0 = w.index.get_level_values(0); r = w[d0 >= "2024-12-24"]; m = w.groupby(d0.to_period("M")).mean(); print(f"   {t:7s} {len(u):5d}번 승{(u > 0).mean():.0%} 평균 {u.mean():+.2%} 중간 {u.median():+.2%} | 같은 날 다른 종목보다 {w.mean():+.2%} (최근 2년 {r.mean():+.2%}) 달별 t {m.mean() / m.std() * len(m) ** .5:+.1f}")
