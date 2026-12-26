@@ -16,7 +16,8 @@ def g2(p, mx=1, add=26):
         T.append((p.e[i], .5 * (x / p1 - 1 - FEE) + (.5 * (x / p2 - 1 - FEE) if p2 else 0), why, bool(p2), p2, p.e[at] if at else None)); armed = why == "매도"; i = j + 1
     return pd.DataFrame(T, columns="d r why add p2 at".split())
 D = dict(pd.read_pickle(f"{SP}/x/yh60.pkl")); S = D["SOXL"]; J = pd.read_pickle(f"{SP}/x/J.pkl"); L = [("속슬 2년", P(J)), ("속슬 2024", P(S[S.index < pd.Timestamp("2024-12-24", tz="America/New_York")])), ("KORU", P(dl("KORU")[1])), ("TECL", P(D["TECL"])), ("TQQQ", P(D["TQQQ"]))]
-for n, p in L:
-    print("##", n)
-    for t, m in (("다음 봉만(지금)", 1), ("3번째 봉까지", 3), ("언제든", 999)): a = g2(p, m); k = a.d < "2025-12-24"; print(f"  {t:12s}", st(a.r), f"추매 {int(a['add'].sum())}번", (f"| 앞해 {a.r[k].mean():+.2%} 뒷해 {a.r[~k].mean():+.2%} | " if n == "속슬 2년" else "| ") + "손절 " + str(list(a.r[a.why == "손절"].map("{:+.1%}".format))))
-p = L[0][1]; a, b = g2(p, 1).set_index("d"), g2(p, 999).set_index("d"); print("달라진 거래", [(str(d)[2:13], f"{a.r[d]:+.1%}→{b.r[d]:+.1%}", a.why[d], b.why[d], f"추매 {b.p2[d]:.2f} {str(b['at'][d])[5:16]}") for d in b.index if d in a.index and b["add"][d] and not a["add"][d]])
+if __name__ == "__main__":
+    for n, p in L:
+        print("##", n)
+        for t, m in (("다음 봉만(지금)", 1), ("3번째 봉까지", 3), ("언제든", 999)): a = g2(p, m); k = a.d < "2025-12-24"; print(f"  {t:12s}", st(a.r), f"추매 {int(a['add'].sum())}번", (f"| 앞해 {a.r[k].mean():+.2%} 뒷해 {a.r[~k].mean():+.2%} | " if n == "속슬 2년" else "| ") + "손절 " + str(list(a.r[a.why == "손절"].map("{:+.1%}".format))))
+    p = L[0][1]; a, b = g2(p, 1).set_index("d"), g2(p, 999).set_index("d"); print("달라진 거래", [(str(d)[2:13], f"{a.r[d]:+.1%}→{b.r[d]:+.1%}", a.why[d], b.why[d], f"추매 {b.p2[d]:.2f} {str(b['at'][d])[5:16]}") for d in b.index if d in a.index and b["add"][d] and not a["add"][d]])
