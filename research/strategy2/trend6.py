@@ -11,7 +11,7 @@ def day(s):
 def sigs(d):
     c, h, l = d.c, d.h, d.l; ma = lambda n: c.rolling(n).mean(); hi = lambda n: h.rolling(n).max().shift(1); lo = lambda n: l.rolling(n).min().shift(1); m = c.ewm(span=12, adjust=False).mean() - c.ewm(span=26, adjust=False).mean(); s = m.ewm(span=9, adjust=False).mean()
     return {"20일 신고가 돌파": (c > hi(20), c < lo(10)), "55일 신고가 돌파": (c > hi(55), c < lo(20)), "MACD 골든크로스": ((m > s) & (m.shift(1) <= s.shift(1)), m < s), "볼린저 상단 돌파": (c > ma(20) + 2 * c.rolling(20).std(), c < ma(20)), "20·60일선 골든크로스": ((ma(20) > ma(60)) & (ma(20).shift(1) <= ma(60).shift(1)), ma(20) < ma(60)), "250일선 위 20일 돌파": ((c > hi(20)) & (c > ma(250)), c < lo(10))}
-def run(d, b, s, stop=.2):
+def run(d, b, s, stop=.2, prof=False):
     o, l, c = d.o.values, d.l.values, d.c.values; b, s = b.values, s.values; n = len(d); T = []; eq = np.ones(n); e = 1.; i = 60
     held = np.zeros(n, bool); eq[:60] = 1
     while i < n:
@@ -22,7 +22,7 @@ def run(d, b, s, stop=.2):
             held[j] = True
             if l[j] <= p * (1 - stop) : x = min(o[j], p * (1 - stop)) if j > i + 1 else p * (1 - stop); eq[j] = e * (x / p - FEE); why = "손절"; break
             eq[j] = e * (c[j] / p - FEE)
-            if s[j] and j + 1 < n: x = o[j + 1]; j += 1; held[j] = False; eq[j] = e * (x / p - FEE); why = "매도"; break
+            if s[j] and j + 1 < n and (not prof or c[j] / p - 1 - FEE > 0): x = o[j + 1]; j += 1; held[j] = False; eq[j] = e * (x / p - FEE); why = "매도"; break
             j += 1
         if x is None: x = c[-1]
         T.append((d.index[i], x / p - 1 - FEE, why, j - i)); e *= x / p - FEE; i = j if j > i else i + 1
