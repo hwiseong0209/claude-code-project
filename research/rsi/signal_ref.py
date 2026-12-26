@@ -1,7 +1,7 @@
-"""시그널 기준 백테스트(봇과 따로 짠 것): 뉴욕 4~20시 거래만, 밤 자리는 가격 그대로 둔 봉, 손절 = 1분봉 종가가 1차 -20% 이하."""
+"""시그널 기준 백테스트(봇과 따로 짠 것): 뉴욕 4~20시 거래만, 밤 자리는 가격 그대로 둔 봉, 손절 = 1분봉 종가가 1차 -20% 이하. open_=True(12/26~ 봇): 2차는 매도·손절 전까지 음봉 + RSI·가격이 1차보다 낮은 첫 봉. False: 바로 다음 봉만, RSI 26 이하."""
 import sys, numpy as np, pandas as pd; SP = sys.argv[1]; sys.path.insert(0, f"{SP}/rsi"); from rsi_bt import bars, rsi; FEE = .002
 def day(z): return z[(z.index.hour >= 4) & (z.index.hour < 20) & (z.index.weekday < 5)]
-def ref(z, buy=30, add=26, sell=40, stop=.2, ext=None):
+def ref(z, buy=30, add=26, sell=40, stop=.2, ext=None, open_=True):
     b = bars(z, 4); b["r"] = rsi(b.c); r, c, o, h = b.r.values, b.c.values, b.o.values, b.trd.values; n = len(b); zt = z.index.tz_localize(None).values; zc = z.c.values; E, T, i, armed = [], [], 15, True; st = b.index.values; en = st + np.timedelta64(4, "h")
     while i < n:
         if r[i] > buy: armed = True
@@ -14,7 +14,7 @@ def ref(z, buy=30, add=26, sell=40, stop=.2, ext=None):
             if h[j]:
                 av = len(P) / sum(1 / p for p in P)
                 if r[j] >= sell and c[j] / av - 1 - FEE > 0: x = c[j]; why = "매도"; E.append((b.index[j], why, x)); break
-                if not seen and c[j] < o[j] and r[j] <= add and r[j] < r[i] and c[j] < P[0]: P.append(c[j]); E.append((b.index[j], "추매", c[j]))
+                if (len(P) == 1 if open_ else not seen and r[j] <= add) and c[j] < o[j] and r[j] < r[i] and c[j] < P[0]: P.append(c[j]); E.append((b.index[j], "추매", c[j]))
                 seen = True
         if why is None: x = c[-1]
         T.append((b.index[i], b.index[j], sum(.5 * (x / p - 1 - FEE) for p in P), len(P), why or "보유")); armed = why == "매도"; i = j + 1

@@ -2,8 +2,8 @@
 """SOXL 240분봉 RSI 매매 신호 (텔레그램 알림만, 주문은 사람이 직접).
 
 규칙
-  1차 매수: 240분봉 종가 RSI(14) 30 이하
-  추매    : 바로 다음 봉이 음봉 + RSI 26 이하 + 1차보다 RSI와 가격이 모두 낮을 때
+  1차 매수: 240분봉 종가 RSI(14) 30 이하 → 보유금액의 50%
+  2차 매수: 매도·손절 전까지 언제든, 음봉으로 끝나고 RSI와 가격이 모두 1차보다 낮은 첫 봉 → 나머지 50% (한 번만)
   매도    : 봉 종가 RSI 40 이상 + 평단보다 수익(수수료 0.2% 빼고)
   손절    : 1분봉 종가가 1차 매수가의 -20% 이하
 봉은 토스와 같이 뉴욕 시각 0시부터 4시간씩. 4-20시(프리·정규·애프터)는 야후 1분봉, 20-4시(한국 낮 주간거래)는
@@ -25,7 +25,7 @@ NY, KST, UTC = ZoneInfo("America/New_York"), ZoneInfo("Asia/Seoul"), dt.timezone
 HOME = os.path.dirname(os.path.abspath(__file__))
 STATE = os.path.join(os.environ.get("SOXL_STATE_DIR", HOME), "soxl_state.json")
 SEED = os.path.join(HOME, "soxl_seed.json")
-BUY, ADD, SELL, STOP, FEE, N = 30.0, 26.0, 40.0, 0.20, 0.002, 14
+BUY, SELL, STOP, FEE, N = 30.0, 40.0, 0.20, 0.002, 14
 KEEP = 600                 # 기억하는 봉 수(RSI 계산용)
 GRACE = 65                 # 봉이 끝나고 이만큼(초) 뒤에 확정
 LATE = 600                 # 마지막 1분봉이 비면 이만큼 기다렸다가 확정(반쪽 장, 거래 없음)
@@ -96,7 +96,7 @@ def avg(pos):
 
 
 def ret(pos, x):
-    """정한 돈 전체(1차+추매) 기준 수익률"""
+    """보유금액 전체(1차+2차) 기준 수익률"""
     p = [pos["p1"]] + ([pos["p2"]] if pos.get("p2") else [])
     return sum(0.5 * (x / q - 1 - FEE) for q in p)
 
@@ -108,17 +108,14 @@ def decide(st, bar):
         if r > BUY:
             st["armed"] = True
         if st["armed"] and r <= BUY:
-            st["pos"] = dict(p1=bar["c"], r1=r, s1=bar["s"], p2=None, seen=False)
+            st["pos"] = dict(p1=bar["c"], r1=r, s1=bar["s"], p2=None)
             return "1차"
         return None
     if r >= SELL and bar["c"] / avg(pos) - 1 - FEE > 0:
         return "매도"
-    first, pos["seen"] = not pos["seen"], True
-    if first:
-        if bar["c"] < bar["o"] and r <= ADD and r < pos["r1"] and bar["c"] < pos["p1"]:
-            pos["p2"] = bar["c"]
-            return "추매"
-        return "추매없음"
+    if pos["p2"] is None and bar["c"] < bar["o"] and r < pos["r1"] and bar["c"] < pos["p1"]:
+        pos["p2"] = bar["c"]
+        return "추매"
     return None
 
 
@@ -223,19 +220,16 @@ def text(e, st):
     if k == "빈봉":
         return f"⚠️ {kt(e['t'], True)}에 끝난 SOXL 봉의 가격 자료가 비어 있어요. 이번 봉은 건너뛰었으니 토스에서 직접 확인하세요."
     if k == "1차":
-        L = ["🔴 SOXL 1차 매수 신호", f"봉 종가 ${x:.2f}, RSI {e['r']:.1f}", "", "정한 돈의 절반만 사세요.",
-             f"손절 가격: ${pos['p1'] * (1 - STOP):.2f} (-20%)", f"추매 여부는 다음 봉이 끝나는 {next_end(e['t'])}쯤 알려 드려요."]
+        L = ["🔴 SOXL 1차 매수 신호", f"봉 종가 ${x:.2f}, RSI {e['r']:.1f}", "", "보유금액의 50%만 사세요.",
+             f"손절 가격: ${pos['p1'] * (1 - STOP):.2f} (-20%). 사자마자 걸어 두세요.", "2차는 매도 전까지 열려 있어요. 조건이 되면 알려 드려요. 미리 사지 마세요."]
     elif k == "추매":
-        L = ["🔴 SOXL 추매 신호", f"봉 종가 ${x:.2f}, RSI {e['r']:.1f}", "", "나머지 절반을 사세요.",
-             f"평단: ${avg(pos):.2f} (1차 ${pos['p1']:.2f})", f"손절 가격: ${pos['p1'] * (1 - STOP):.2f} (그대로)"]
-    elif k == "추매없음":
-        L = ["⚪ SOXL 추매 없음", f"봉 종가 ${x:.2f}, RSI {e['r']:.1f}", "", "추매하지 말고 절반만 들고 가세요.",
-             f"매도: 봉 종가 RSI 40 이상 + 평단 ${avg(pos):.2f}보다 수익", f"손절 가격: ${pos['p1'] * (1 - STOP):.2f}"]
+        L = ["🔴 SOXL 2차 매수 신호", f"봉 종가 ${x:.2f}, RSI {e['r']:.1f}", "", "나머지 50%를 사세요.",
+             f"평단: ${avg(pos):.2f} (1차 ${pos['p1']:.2f})", f"손절 가격: ${pos['p1'] * (1 - STOP):.2f} (그대로). 걸어 둔 손절 수량을 전체로 늘리세요."]
     elif k == "매도":
-        L = ["🔵 SOXL 매도 신호", f"봉 종가 ${x:.2f}, RSI {e['r']:.1f}", "", "전부 파세요.",
+        L = ["🔵 SOXL 매도 신호", f"봉 종가 ${x:.2f}, RSI {e['r']:.1f}", "", "전부 파세요. 걸어 둔 손절 주문은 취소하세요.",
              f"평단 ${avg(pos):.2f} 대비 {(x / avg(pos) - 1 - FEE) * 100:+.1f}%"]
     else:
-        L = ["⛔ SOXL 손절 신호", f"지금 가격 ${x:.2f}", "", "전부 파세요.", f"손절 가격 ${pos['p1'] * (1 - STOP):.2f}에 닿았어요.",
+        L = ["⛔ SOXL 손절 신호", f"지금 가격 ${x:.2f}", "", "전부 파세요. 손절 주문을 걸어 두셨으면 팔렸는지 확인하세요.", f"손절 가격 ${pos['p1'] * (1 - STOP):.2f}에 닿았어요.",
              f"평단 ${avg(pos):.2f} 대비 {(x / avg(pos) - 1 - FEE) * 100:+.1f}%"]
     if k in ("1차", "추매", "매도") and where(e["t"]):
         L.append(where(e["t"]))
@@ -252,13 +246,8 @@ def next_slot(s):
     return s
 
 
-def next_end(ts):
-    """ts 뒤 첫 거래 봉이 끝나는 시각(한국)"""
-    return kt(epoch(next_slot(slot_of(wall(ts))) + dt.timedelta(hours=4)), True)
-
-
 def pre_text(p):
-    w = {"1차": "1차 매수", "추매": "추매", "매도": "매도"}[p["kind"]]
+    w = {"1차": "1차 매수", "추매": "2차 매수", "매도": "매도"}[p["kind"]]
     return f"⏰ SOXL {w} 신호가 나올 수 있어요\n{kt(p['b'])}에 봉이 끝나요. 지금 ${p['x']:.2f}, RSI {p['r']:.1f}\n확정되면 다시 알려 드려요."
 
 
@@ -267,13 +256,13 @@ def status_text(st):
     r, pos = rsi_list(c)[-1], st["pos"]
     L = ["✅ SOXL 신호 봇이 켜졌어요", f"마지막 봉 종가 ${c[-1]:.2f}, RSI {r:.1f}"]
     if pos:
-        L += ["", f"신호 기준으로 보유 중: 평단 ${avg(pos):.2f}", f"손절 가격 ${pos['p1'] * (1 - STOP):.2f}",
+        L += ["", f"신호 기준으로 보유 중({'2차까지' if pos.get('p2') else '1차만'}): 평단 ${avg(pos):.2f}", f"손절 가격 ${pos['p1'] * (1 - STOP):.2f}",
               "이 신호로 사지 않으셨다면 다음 1차 매수 신호부터 따라 하세요."]
     else:
         n = next_slot(dt.datetime.fromisoformat(st["next"]))
         L += ["", "지금은 살 자리가 아니에요.",
               f"{kt(epoch(n + dt.timedelta(hours=4)), True)}에 끝나는 봉이 ${price_for_rsi(c, BUY):.2f} 이하면 1차 매수 신호가 나와요."]
-    L += ["", "RSI는 토스와 같은 방식이에요. 소수점은 조금 다를 수 있어요.", "주문은 직접 하셔야 해요."]
+    L += ["", "규칙: 2차 매수는 매도 전까지 열려 있어요(음봉 + RSI와 가격이 1차보다 낮을 때 한 번).", "RSI는 토스와 같은 방식이에요. 소수점은 조금 다를 수 있어요.", "주문은 직접 하셔야 해요."]
     return "\n".join(L)
 
 
