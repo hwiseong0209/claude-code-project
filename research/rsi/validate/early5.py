@@ -11,8 +11,8 @@ def prov(i, m):
     if k < p.K[i - 1]: return None
     q = p.zc[k]; d = q - p.c[i - 1]; u, w = (UU[i - 1] * 13 + max(d, 0)) / 14, (WW[i - 1] * 13 + max(-d, 0)) / 14; return q, 100 * u / (u + w) if u + w else 50
 def fill(t, side): k = min(zt.searchsorted(t), len(zt) - 1); return k, p.zo[k] * (1 + side * slip(zt[k]))
-def run(mb=0, ms=0, catch=False, human=2):
-    """mb/ms: 매수/매도를 봉 끝 몇 분 전에 판단(0=봉 끝난 뒤). catch: 미리 못 잡은 신호는 봉 끝난 뒤에라도 매수"""
+def run(mb=0, ms=0, catch=False, human=2, cancel=False):
+    """cancel: 미리 샀는데 봉이 30 위로 끝나면 끝난 뒤 바로 팔고 다음 봉부터 다시 기다림. mb/ms: 매수/매도를 봉 끝 몇 분 전에 판단(0=봉 끝난 뒤). catch: 미리 못 잡은 신호는 봉 끝난 뒤에라도 매수"""
     T = []; i = 30; armed = True
     def look(i, m):
         if m: a = prov(i, m); return (a[0], a[1], p.e[i] - m * M1) if a else None
@@ -27,6 +27,7 @@ def run(mb=0, ms=0, catch=False, human=2):
                 i += 1; continue
         elif mb: fake = p.r[i] > 30
         p1, r1, t = s; k1, f1 = fill(t + human * M1, 1); av = p1; f2 = None; lim = p1 * (1 - .2); j = i; seen = False; why = "보유"; kx, fx = len(zt) - 1, p.zc[-1]; k0 = zt.searchsorted(t)
+        if fake and cancel: kx, fx = fill(p.e[i] + (1 + human) * M1, -1); T.append((p.e[i], .5 * (fx / f1 - 1 - FEE), '취소', True, f1, False)); armed = True; i += 1; continue
         while j + 1 < p.n:
             j += 1; a, b = (k0 if j == i + 1 else p.K[j - 1]), p.K[j]; q = p.zc[a:b]; w = np.where(q <= lim)[0]; z = look(j, ms); kz = zt.searchsorted(z[2]) if z else 0; sell = z and z[1] >= 40 and z[0] / av - 1 - FEE > 0
             if len(w) and not (sell and kz <= a + w[0]): kx, fx = fill(zt[a + w[0]] + (1 + human) * M1, -1); why = "손절"; break
@@ -38,12 +39,13 @@ def run(mb=0, ms=0, catch=False, human=2):
         v = .5 * (fx / f1 - 1 - FEE) + (.5 * (fx / f2 - 1 - FEE) if f2 else 0); T.append((p.e[i], v, why, fake, f1, bool(f2))); armed = why == "매도"; i = j + 1
     return pd.DataFrame(T, columns="d r why fake f1 add".split())
 def show(n, t): m = t.d < "2025-12-24"; k = t.fake; print(f"{n:26s}", st(t.r), f"| 앞해 {t.r[m].mean():+.2%} 뒷해 {t.r[~m].mean():+.2%} | 가짜 {int(k.sum())}번" + (f" 평균 {t.r[k].mean():+.2%}" if k.any() else ""))
-A = run(); show("지금(봉 끝난 뒤)", A)
-for m in (3, 5, 10, 15, 20, 30): show(f"{m}분 전 매수", run(m)); show(f"{m}분 전 + 놓친 것 끝나고", run(m, catch=True))
-show("5분 전 매수·매도 둘 다", run(5, 5)); show("5분 전 매수 + 매도 + 놓친 것", run(5, 5, True))
-B = run(5); a, b = A.set_index("d"), B.set_index("d"); c = a.index.intersection(b.index); print("둘 다 산 것", len(c), "산 가격 차이(5분 전이 싸면 -)", f"평균 {(b.f1[c] / a.f1[c] - 1).mean():+.2%} 중간 {(b.f1[c] / a.f1[c] - 1).median():+.2%}", "| 수익", f"지금 {a.r[c].mean():+.2%} 5분 전 {b.r[c].mean():+.2%}"); print("지금만 산 것", [(str(d)[2:13], f"{v:+.1%}") for d, v in a.r[a.index.difference(b.index)].items()]); print("5분 전만 산 것", [(str(d)[2:13], f"{v:+.1%}", "가짜" if k else "") for d, v, k in zip(b.index, b.r, b.fake) if d not in a.index])
-n = miss = fk = 0; e = []
-for i in range(40, p.n):
-    s = prov(i, 5) if p.h[i] else None
-    if s and p.r[i - 1] > 30: g, h = s[1] <= 30, p.r[i] <= 30; n += g or h; miss += h and not g; fk += g and not h; e.append(p.c[i] / s[0] - 1)
-print("RSI가 30 아래로 처음 내려간 봉", n, "5분 전에 못 본 것", miss, "5분 전엔 신호였다 취소", fk, "| 마지막 5분 움직임 평균", f"{np.mean(np.abs(e)):.2%}")
+if __name__ == "__main__":
+    A = run(); show("지금(봉 끝난 뒤)", A)
+    for m in (3, 5, 10, 15, 20, 30): show(f"{m}분 전 매수", run(m)); show(f"{m}분 전 + 놓친 것 끝나고", run(m, catch=True))
+    show("5분 전 매수·매도 둘 다", run(5, 5)); show("5분 전 매수 + 매도 + 놓친 것", run(5, 5, True))
+    B = run(5); a, b = A.set_index("d"), B.set_index("d"); c = a.index.intersection(b.index); print("둘 다 산 것", len(c), "산 가격 차이(5분 전이 싸면 -)", f"평균 {(b.f1[c] / a.f1[c] - 1).mean():+.2%} 중간 {(b.f1[c] / a.f1[c] - 1).median():+.2%}", "| 수익", f"지금 {a.r[c].mean():+.2%} 5분 전 {b.r[c].mean():+.2%}"); print("지금만 산 것", [(str(d)[2:13], f"{v:+.1%}") for d, v in a.r[a.index.difference(b.index)].items()]); print("5분 전만 산 것", [(str(d)[2:13], f"{v:+.1%}", "가짜" if k else "") for d, v, k in zip(b.index, b.r, b.fake) if d not in a.index])
+    n = miss = fk = 0; e = []
+    for i in range(40, p.n):
+        s = prov(i, 5) if p.h[i] else None
+        if s and p.r[i - 1] > 30: g, h = s[1] <= 30, p.r[i] <= 30; n += g or h; miss += h and not g; fk += g and not h; e.append(p.c[i] / s[0] - 1)
+    print("RSI가 30 아래로 처음 내려간 봉", n, "5분 전에 못 본 것", miss, "5분 전엔 신호였다 취소", fk, "| 마지막 5분 움직임 평균", f"{np.mean(np.abs(e)):.2%}")
