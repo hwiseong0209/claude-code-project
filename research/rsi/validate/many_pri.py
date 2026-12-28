@@ -3,11 +3,12 @@
 가. 사용자 목록: 속슬 > KORU > UPRO > TQQQ > TECL > WANT (하루당 순서), 최근 2년.
 나. 미리 정한 공정한 시험(판정은 이것으로): 2025년 거래만 보고 하루당 상위 5개를 고르고 그 순서로 우선순위, 2026년 통장만 잼. 합격 = 2026년 수익이 속슬만(2026)보다 높고 최대 낙폭이 3%p 넘게 안 깊어짐.
 다. 참고: 3배 20개 전부를 2025년 하루당 순서로.
-결과: 불합격. 승률 90% 이상은 20개 중 17개(규칙이 작은 이익에 팔아서 생기는 것, 상품을 가려 주지 못함). 가. 2년 +764%/-46%(속슬>KORU +923%/-38%보다 나쁨), KORU 빼면 +551%/-46%(속슬만 +618%/-36%보다 나쁨). 나. 2025 상위 5개(NUGT KORU UPRO NAIL WANT)로 2026: +87%/-47% vs 속슬만 +204%/-26%. 다. 20개 전부 2026: +75%/-43%, 월 9.8번. 사용자 목록 2026 +264%/-27%는 2026까지 보고 고른 것이라 판정에 못 씀. 상품을 늘리면 거래는 늘지만 갈아타며 판 손해와 약한 상품의 손절이 쌓임."""
+결과: 불합격. 승률 90% 이상은 20개 중 17개(규칙이 작은 이익에 팔아서 생기는 것, 상품을 가려 주지 못함). 가. 2년 +764%/-46%(속슬>KORU +923%/-38%보다 나쁨), KORU 빼면 +551%/-46%(속슬만 +618%/-36%보다 나쁨). 나. 2025 상위 5개(NUGT KORU UPRO NAIL WANT)로 2026: +87%/-47% vs 속슬만 +204%/-26%. 다. 20개 전부 2026: +75%/-43%, 월 9.8번. 사용자 목록 2026 +264%/-27%는 2026까지 보고 고른 것이라 판정에 못 씀. 상품을 늘리면 거래는 늘지만 갈아타며 판 손해와 약한 상품의 손절이 쌓임.
+12/28 사용자 "포지션중이면 안갈아타는조건으로"(sw=False, 동시면 우선순위): 모두 더 나쁨. 2년: 속슬+KORU +532%, 속슬+UPRO +335%, 6개 +191%/-46%(속슬 43번 중 19번만 삼), KORU 빼고 +255%. 2026: 속슬+KORU +269%(갈아탐 +301%), 6개 +52%/-43%, 2025 상위 5개 -46%/-67%, 20개 -38%/-57%. 약한 상품을 들고 있느라 속슬 신호를 놓침."""
 import sys, os, io, contextlib; sys.dont_write_bytecode = True; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 with contextlib.redirect_stdout(io.StringIO()): from tqqq import *
 from stop_common import U20
-def macct(TR, C, pri, t0="2024-12-24"):
+def macct(TR, C, pri, t0="2024-12-24", sw=True):
     ev = sorted([(x.d, x.e, s, x.legs) for s, X in TR.items() for x in X[X.d >= t0].itertuples()], key=lambda a: (a[0], pri[a[2]])); E = 1.; cur = None; out = []; cut = 0; used = {s: 0 for s in TR}
     def done(h, t=None):
         nonlocal E; a = .5 * h[4]; g = 0; q = C[h[2]]
@@ -19,7 +20,7 @@ def macct(TR, C, pri, t0="2024-12-24"):
     for h in ev:
         if cur and cur[1] <= h[0]: done(cur); cur = None
         if cur is None: cur = (*h, E); used[h[2]] += 1
-        elif pri[h[2]] < pri[cur[2]]: done(cur, h[0]); cut += 1; cur = (*h, E); used[h[2]] += 1
+        elif sw and pri[h[2]] < pri[cur[2]]: done(cur, h[0]); cut += 1; cur = (*h, E); used[h[2]] += 1
     if cur: done(cur)
     T = pd.DataFrame(out, columns="d e a r s p".split()); v = mtm(T, C); v = v[v.index >= t0]; v = v / v.iloc[0]; return E - 1, (v / v.cummax() - 1).min(), used, cut
 if __name__ == "__main__":
