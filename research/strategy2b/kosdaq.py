@@ -22,3 +22,7 @@ if __name__ == "__main__":
     C = {"SOXL": C0["SOXL"], **{k: pd.Series(O[(k, "h")].c.values, O[(k, "h")].index + pd.Timedelta("1h")) for k in ("KORU", "UPRO")}, "KQ": pd.Series(z.c.values, NY(z.index + pd.Timedelta("1h")))}
     for n, L in (("속슬>KORU>UPRO", ["SOXL", "KORU", "UPRO"]), ("속슬>KORU>UPRO>코스닥", ["SOXL", "KORU", "UPRO", "KQ"]), ("속슬>코스닥", ["SOXL", "KQ"])):
         e, dd, used, cut, v = macct({k: TR[k] for k in L}, C, {k: i for i, k in enumerate(L)}); m = v.resample("ME").last().pct_change().dropna(); print(f"   통장 {n}: {e:+.0%} 낙폭 {dd:.0%} 가장 나쁜 달 {m.min():+.1%} | 산 것 {used} 갈아탐 {cut}")
+def kp2(z, d):
+    """KP와 같되 오후 봉(13시~15:30) 종가를 그날 공식 종가(야후 일봉)로. 12/29 발견: 야후 1시간봉의 15시 종가는 15:30 동시호가 종가와 자주 다름(최대 1.2%, 네이버 1분봉과 비교)."""
+    p = KP(z); dc = d.c.copy(); dc.index = pd.DatetimeIndex(dc.index).normalize(); m = np.array([t.hour == 13 for t in p.t]); day = pd.DatetimeIndex(p.t).normalize()
+    v = dc.reindex(day).values; fix = m & ~np.isnan(v); p.c = np.where(fix, v, p.c); p.r = wilder(p.c, 14); p.fixed = int(fix.sum()); return p
