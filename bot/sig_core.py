@@ -52,15 +52,15 @@ class Bars:
 
 def us_bars(z, H=4):
     """core.P와 같음(off=0)"""
-    s = Bars(); t = z.index; k = t.floor(f"{H}h"); g = z.groupby(k); b = pd.DataFrame({"o": g.o.first(), "c": g.c.last()})
-    full = pd.date_range(b.index[0], b.index[-1], freq=f"{H}h"); wd, h = full.weekday, full.hour
+    s = Bars(); t = z.index; k = t.floor(pd.Timedelta(hours=H)); g = z.groupby(k); b = pd.DataFrame({"o": g.o.first(), "c": g.c.last()})
+    full = pd.date_range(b.index[0], b.index[-1], freq=pd.Timedelta(hours=H)); wd, h = full.weekday, full.hour
     nt = ((h >= 20) & np.isin(wd, (6, 0, 1, 2, 3))) | ((h < 4) & (wd < 5)); b = b.reindex(full); s.h = b.c.notna().values; keep = s.h | nt
     b = b[keep]; s.h = s.h[keep]; b["c"] = b.c.ffill(); b["o"] = b.o.fillna(b.c); s._fin(b, z, H); return s
 
 
 def kr_bars(z, dclose=None):
     """kosdaq.KP + kp2: 한국 1시간봉 z(한국 시각) -> 9-13시, 13-17시 봉. dclose(날짜->공식 종가)가 있으면 오후 봉 종가를 바꿈"""
-    s = Bars(); t = z.index; k = (t - pd.Timedelta(hours=1)).floor("4h") + pd.Timedelta(hours=1); g = z.groupby(k); b = pd.DataFrame({"o": g.o.first(), "c": g.c.last()})
+    s = Bars(); t = z.index; k = (t - pd.Timedelta(hours=1)).floor(pd.Timedelta(hours=4)) + pd.Timedelta(hours=1); g = z.groupby(k); b = pd.DataFrame({"o": g.o.first(), "c": g.c.last()})
     if dclose is not None:
         dc = pd.Series(dclose); dc.index = pd.DatetimeIndex(dc.index).normalize(); v = dc.reindex(pd.DatetimeIndex(b.index).normalize()).values
         fix = (b.index.hour == 13) & ~np.isnan(v); b.loc[fix, "c"] = v[fix]
