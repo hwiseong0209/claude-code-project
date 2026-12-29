@@ -8,10 +8,10 @@
 import sys, os, io, contextlib; sys.dont_write_bytecode = True; sys.path[:0] = ["/home/user/claude-code-project/research/rsi/validate", os.path.dirname(os.path.abspath(__file__))]
 with contextlib.redirect_stdout(io.StringIO()): from tqqq import *
 from kosdaq import KP, NY; from many_pri import macct
-def kk(kp, z, buy=30, sell=40, ent=None, ts=None):
+def kk(kp, z, buy=30, sell=40, ent=None, ts=None, bl=pd.Timedelta("1h")):   # bl = z 한 봉 길이(1시간봉 또는 15분봉)
     if ts is None: ts = NY(kp.t + pd.Timedelta(hours=4)); ts = pd.DatetimeIndex([min(t, NY([b + pd.Timedelta(hours=2, minutes=30)])[0]) if b.hour == 13 else t for t, b in zip(ts, kp.t)])
     hh = getattr(kp, "h", np.ones(kp.n, bool)); i0 = int(np.searchsorted(ts, z.index[0]))   # 매매 상품 자료가 시작되기 전 신호는 버림(12/28 고침: 전엔 첫 봉에 몰려 6번이 가짜로 잡힘)
-    zs, zo, zc = z.index.values, z.o.values, z.c.values; ze = z.index + pd.Timedelta("1h"); T = []; arm = True; i = max(30, i0); n = kp.n; r = kp.r; E = list(ent) if ent is not None else None
+    zs, zo, zc = z.index.values, z.o.values, z.c.values; ze = z.index + bl; T = []; arm = True; i = max(30, i0); n = kp.n; r = kp.r; E = list(ent) if ent is not None else None
     while i < n - 1:
         if E is not None:
             if not E: break
@@ -23,11 +23,11 @@ def kk(kp, z, buy=30, sell=40, ent=None, ts=None):
         if a >= len(zs): break
         p = zo[a]; d = z.index[a]; w = "보유"; x = zc[-1]; e = ze[-1]; k = a; j = i
         while j + 1 < n:
-            j += 1; b = np.searchsorted(zs, (ts[j] - pd.Timedelta("1h")).to_datetime64(), side="right"); q = np.flatnonzero(zc[k:b] <= p * .8)
+            j += 1; b = np.searchsorted(zs, (ts[j] - bl).to_datetime64(), side="right"); q = np.flatnonzero(zc[k:b] <= p * .8)
             if len(q): x = zc[k + q[0]]; e = ze[k + q[0]]; w = "손절"; break
             k = max(k, b)
             if hh[j] and r[j] >= sell:
-                l = np.searchsorted(zs, (ts[j] - pd.Timedelta("1h")).to_datetime64(), side="right") - 1
+                l = np.searchsorted(zs, (ts[j] - bl).to_datetime64(), side="right") - 1
                 if zc[l] / p - 1 - FEE > 0:
                     m = np.searchsorted(zs, ts[j].to_datetime64())
                     if m < len(zs): x = zo[m]; e = z.index[m]; w = "매도"; break
