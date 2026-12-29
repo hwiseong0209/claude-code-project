@@ -16,6 +16,8 @@
   5 이웃 8개(RSI 30/36, 포켓 넓게 0.5~0.786, 봉 안에서 포켓에 닿기만, 80봉 대신 60/100, 오름 15%/30%) 중 7개 이상 플러스.
   6 안 본 3배 8개(KORU UPRO TQQQ TECL TNA FAS LABU NAIL): 평균 플러스, 절반 이상 플러스.
   7 (통과 때만) 전략 1(속슬 4시간 RSI)과 겹치는 정도와 통장.
+결과(RSI 33): 2년 3번, 이웃 5/8 -> 확실하지 않음/불합격.
+12/29 사용자 "그러면 rsi규칙 빼봐" -> 인자 norsi: RSI 조건 없이 골든 포켓만. 기준은 위와 같고, 이웃은 RSI 둘을 빼 6개 중 5개 이상 플러스.
 """
 import sys, numpy as np, pandas as pd
 SP = sys.argv[1]; FEE = .002; A0, A1 = pd.Timestamp("2025-01-01"), pd.Timestamp("2026-12-24 20:00")
@@ -55,6 +57,8 @@ def stat(X):
     return f"{len(X)}번 승 {(X.r > 0).mean():.0%} 한 번 {X.r.mean():+.2%} 보유 {dd:.1f}일 하루당 {X.r.mean() / dd:+.2%} | {dict(X.w.value_counts())} | 해마다 {y}"
 if __name__ == "__main__":
     Z = load(); B = {k: bars120(v) for k, v in Z.items()}; b = B["SOXL"]; print("속슬 120분봉", b.index[0], "~", b.index[-1], len(b))
+    if "norsi" in sys.argv:
+        _t = trades; trades = lambda bb, **k: _t(bb, **{"rb": 101, **k}); print("RSI 조건 없음")
     X = trades(b); print("속슬:", stat(X))
     if len(X): print("   거래:", [(f"{d:%y-%m-%d %H}", f"{r:+.1%}", w) for d, r, w in zip(X.d, X.r, X.w)])
     print("참고 RSI 40 익절판:", stat(trades(b, exit_="rsi")))
@@ -63,7 +67,8 @@ if __name__ == "__main__":
         for _ in range(1000):
             s = g.choice(ok[ok < len(c) - 41], len(X)); M.append(np.mean(c[s + X.n.values] / c[s] - 1 - FEE))
         print(f"아무 봉 같은 봉 수: 중간 {np.median(M):+.2%} 95% {np.quantile(M, .95):+.2%} | 신호가 위인 비율 {(np.array(M) < X.r.mean()).mean():.1%}")
-    nb = {"RSI 30": dict(rb=30), "RSI 36": dict(rb=36), "포켓 0.5~0.786": dict(z0=.5, z1=.786), "닿기만": dict(touch=True), "60봉": dict(W=60), "100봉": dict(W=100), "오름 15%": dict(rise=.15), "오름 30%": dict(rise=.3)}
+    nb = {} if "norsi" in sys.argv else {"RSI 30": dict(rb=30), "RSI 36": dict(rb=36)}
+    nb.update({"포켓 0.5~0.786": dict(z0=.5, z1=.786), "닿기만": dict(touch=True), "60봉": dict(W=60), "100봉": dict(W=100), "오름 15%": dict(rise=.15), "오름 30%": dict(rise=.3)})
     pos = 0
     for n, k in nb.items():
         Y = trades(b, **k); pos += bool(len(Y)) and Y.r.mean() > 0; print(f"   이웃 {n}: {stat(Y)}")
